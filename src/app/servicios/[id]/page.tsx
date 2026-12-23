@@ -1,5 +1,6 @@
 ﻿'use client'
 import { ClienteEditModal } from '@/components/reparaciones/ClienteEditModal'
+import { DispositivoEditModal } from '@/components/reparaciones/DispositivoEditModal'
 import { ServicioEditModal } from '@/components/reparaciones/ServicioEditModal'
 import { FormattedAmount } from '@/components/ui/FormattedAmount'
 import Navbar from '@/components/ui/Navbar'
@@ -204,9 +205,11 @@ export default function ServicioDetallePageWrapper({
   const router = useRouter()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isClienteModalOpen, setIsClienteModalOpen] = useState(false)
+  const [isDispositivoModalOpen, setIsDispositivoModalOpen] = useState(false)
   const [isFechaEntregaEditorOpen, setIsFechaEntregaEditorOpen] = useState(false)
   const [fechaEntregaDraft, setFechaEntregaDraft] = useState('')
   const [isSavingCliente, setIsSavingCliente] = useState(false)
+  const [isSavingDispositivo, setIsSavingDispositivo] = useState(false)
   const [servicio, setServicio] = useState<ServicioConNombres | null>(null)
   const [error, setError] = useState<{ message?: string } | null>(null)
   const [loading, setLoading] = useState(true)
@@ -215,8 +218,14 @@ export default function ServicioDetallePageWrapper({
 
   const handleGoBack = () => {
     if (typeof window === 'undefined') return
-    const { origin, search } = window.location
-    window.location.href = `${origin}/${search}`
+
+    const historyIndex = window.history.state?.idx
+    if (typeof historyIndex === 'number' && historyIndex > 0) {
+      router.back()
+      return
+    }
+
+    router.push(`/${window.location.search}`)
   }
 
   // Cargar mensajes de WhatsApp
@@ -256,6 +265,7 @@ export default function ServicioDetallePageWrapper({
           observaciones,
           fecha_entrega,
           equipo:equipo_id (
+            id_equipo,
             tipo,
             marca,
             modelo,
@@ -322,7 +332,7 @@ export default function ServicioDetallePageWrapper({
       const servicioNormalizado: ServicioConNombres = {
         id_reparacion: data.id_reparacion ?? '',
         numero_servicio: data.numero_servicio ?? null,
-        equipo_id: equipoRaw?.serie ?? '',
+        equipo_id: equipoRaw?.id_equipo ?? '',
         fecha_ingreso: data.fecha_ingreso ?? '',
         created_at: data.created_at ?? null,
         descripcion_falla: data.descripcion_falla ?? null,
@@ -486,6 +496,59 @@ export default function ServicioDetallePageWrapper({
       }
     })
     setIsClienteModalOpen(false)
+  }
+
+  const handleSaveDispositivo = async (data: {
+    tipo: string
+    tipoNombre: string
+    marca: string | null
+    marcaNombre: string | null
+    modelo: string
+    serie: string | null
+  }) => {
+    const equipoId = servicio?.equipo?.id_equipo
+    if (!equipoId) {
+      alert('No se encontró el dispositivo para este servicio.')
+      return
+    }
+
+    setIsSavingDispositivo(true)
+    const { error } = await supabase
+      .from('equipos')
+      .update({
+        tipo: data.tipo,
+        marca: data.marca,
+        modelo: data.modelo,
+        serie: data.serie,
+      })
+      .eq('id_equipo', equipoId)
+
+    setIsSavingDispositivo(false)
+
+    if (error) {
+      console.error('Error updating device:', error)
+      alert('Error al actualizar los datos del dispositivo.')
+      return
+    }
+
+    setServicio((prev) => {
+      if (!prev?.equipo) return prev
+      return {
+        ...prev,
+        equipo: {
+          ...prev.equipo,
+          tipo: data.tipo,
+          marca: data.marca ?? undefined,
+          modelo: data.modelo,
+          serie: data.serie ?? undefined,
+          tipos_dispositivo: { id_tipo: data.tipo, nombre: data.tipoNombre },
+          marcas: data.marca
+            ? { id_marca: data.marca, nombre: data.marcaNombre ?? '' }
+            : null,
+        },
+      }
+    })
+    setIsDispositivoModalOpen(false)
   }
 
   if (loading)
@@ -677,16 +740,26 @@ export default function ServicioDetallePageWrapper({
               </article>
 
               <article className='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
-                <div className='mb-5 flex items-center gap-3'>
-                  <span className='rounded-xl bg-violet-50 p-2.5 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300'>
-                    <Smartphone className='h-5 w-5' />
-                  </span>
-                  <div>
-                    <h2 className='font-bold text-slate-900 dark:text-white'>Equipo recibido</h2>
-                    <p className='text-xs text-slate-500 dark:text-slate-400'>
-                      Información del dispositivo
-                    </p>
+                <div className='mb-5 flex items-center justify-between'>
+                  <div className='flex items-center gap-3'>
+                    <span className='rounded-xl bg-violet-50 p-2.5 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300'>
+                      <Smartphone className='h-5 w-5' />
+                    </span>
+                    <div>
+                      <h2 className='font-bold text-slate-900 dark:text-white'>Equipo recibido</h2>
+                      <p className='text-xs text-slate-500 dark:text-slate-400'>
+                        Información del dispositivo
+                      </p>
+                    </div>
                   </div>
+                  <button
+                    type='button'
+                    onClick={() => setIsDispositivoModalOpen(true)}
+                    className='inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50'
+                  >
+                    <Edit className='h-4 w-4' />
+                    Editar
+                  </button>
                 </div>
                 <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'>
                   <DetailTile label='Tipo' value={servicio.equipo?.tipos_dispositivo?.nombre} />
@@ -836,6 +909,14 @@ export default function ServicioDetallePageWrapper({
         cliente={servicio.equipo?.cliente ?? null}
         onSave={handleSaveCliente}
         isSubmitting={isSavingCliente}
+      />
+      <DispositivoEditModal
+        isOpen={isDispositivoModalOpen}
+        onClose={() => setIsDispositivoModalOpen(false)}
+        equipo={servicio.equipo ?? null}
+        empresaId={profile?.empresa_id}
+        onSave={handleSaveDispositivo}
+        isSubmitting={isSavingDispositivo}
       />
     </div>
   )

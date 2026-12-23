@@ -6,6 +6,7 @@ export interface Cliente {
 }
 
 export interface EquipoConNombres {
+  id_equipo?: string
   tipo?: string
   marca?: string
   modelo?: string
