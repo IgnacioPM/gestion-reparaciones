@@ -8,6 +8,7 @@ import Input from '@/components/ui/Input'
 import SectionTitle from '@/components/ui/SectionTitle'
 import Select from '@/components/ui/Select'
 import Textarea from '@/components/ui/Textarea'
+import { openWhatsApp } from '@/lib/openWhatsApp'
 import { supabase } from '@/lib/supabaseClient'
 import { useAuthStore } from '@/stores/auth'
 import { MensajeWhatsapp } from '@/types/mensaje_whatsapp'
@@ -124,7 +125,7 @@ export function ServicioEditModal({ isOpen, onClose, servicio, onSave }: Servici
       ? `https://web.whatsapp.com/send?phone=506${telefono}&text=${text}`
       : `https://wa.me/506${telefono}?text=${text}`
 
-    window.open(link, '_blank')
+    openWhatsApp(link)
   }
 
   if (!isOpen) return null

@@ -6,6 +6,7 @@ import { InfoBlock } from '@/components/ui/InfoBlock'
 import { InfoRow } from '@/components/ui/InfoRow'
 import Navbar from '@/components/ui/Navbar'
 import SectionTitle from '@/components/ui/SectionTitle'
+import { openWhatsApp } from '@/lib/openWhatsApp'
 import { supabase } from '@/lib/supabaseClient'
 import { useAuthStore } from '@/stores/auth'
 import '@/styles/print.css'
@@ -250,7 +251,7 @@ export default function ServicioDetallePageWrapper({
       ? `https://web.whatsapp.com/send?phone=506${telefono}&text=${text}`
       : `https://wa.me/506${telefono}?text=${text}`
 
-    window.open(link, '_blank')
+    openWhatsApp(link)
   }
 
   const handleSaveCliente = async (data: { nombre: string; telefono: string; correo: string }) => {
