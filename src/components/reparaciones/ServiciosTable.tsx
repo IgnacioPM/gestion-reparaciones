@@ -3,8 +3,8 @@
 import { FormattedAmount } from '@/components/ui/FormattedAmount'
 import { supabase } from '@/lib/supabaseClient'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import FiltrosServicios from './FiltrosServicios'
 import EstadoServicioModal from './EstadoServicioModal'
 
@@ -14,7 +14,7 @@ interface Servicio {
   equipo_id: string
   fecha_ingreso: string
   descripcion_falla: string | null
-  estado: 'Recibido' | 'En revisión' | 'En reparacion' | 'Listo' | 'Entregado' | 'Anulado' | null
+  estado: 'Recibido' | 'En revisión' | 'En reparacion' | 'Listo' | 'Garantía' | 'Entregado' | 'Anulado' | null
   costo_estimado: number | null
   nota_trabajo: string | null
   fecha_entrega: string | null
@@ -33,17 +33,119 @@ interface Servicio {
   }
 }
 
-export default function ServiciosTable() {
+interface ServiciosTableProps {
+  initialSearchQuery?: string
+  initialFiltroEstado?: string
+  initialFechaDesde?: string
+  initialFechaHasta?: string
+  initialPage?: number
+}
+
+export default function ServiciosTable({
+  initialSearchQuery = '',
+  initialFiltroEstado = 'todos',
+  initialFechaDesde = '',
+  initialFechaHasta = '',
+  initialPage = 1,
+}: ServiciosTableProps) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const getQueryParam = (key: string, fallback: string) => {
+    const param = searchParams?.get(key)
+    if (param !== null && param !== undefined) return param
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).get(key) ?? fallback
+    }
+    return fallback
+  }
+
+  const urlSearchQuery = getQueryParam('search', initialSearchQuery)
+  const urlFiltroEstado = getQueryParam('estado', initialFiltroEstado)
+  const urlFechaDesde = getQueryParam('desde', initialFechaDesde)
+  const urlFechaHasta = getQueryParam('hasta', initialFechaHasta)
+  const urlPage = Number(getQueryParam('page', String(initialPage))) || 1
+
   const [allServicios, setAllServicios] = useState<Servicio[]>([])
   const [loading, setLoading] = useState(true)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [filtroEstado, setFiltroEstado] = useState<string>('todos')
-  const [fechaDesde, setFechaDesde] = useState<string>('')
-  const [fechaHasta, setFechaHasta] = useState<string>('')
-  const [currentPage, setCurrentPage] = useState(1)
+  const [searchQuery, setSearchQuery] = useState(urlSearchQuery)
+  const [filtroEstado, setFiltroEstado] = useState<string>(urlFiltroEstado)
+  const [fechaDesde, setFechaDesde] = useState<string>(urlFechaDesde)
+  const [fechaHasta, setFechaHasta] = useState<string>(urlFechaHasta)
+  const currentPage = urlPage
   const itemsPerPage = 10
   const [isEstadoModalOpen, setIsEstadoModalOpen] = useState(false)
+
+  const updateUrlParams = (updates: {
+    search?: string
+    estado?: string
+    desde?: string
+    hasta?: string
+    page?: number
+  }) => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+
+    if (updates.search !== undefined) {
+      if (updates.search.trim()) params.set('search', updates.search.trim())
+      else params.delete('search')
+    }
+
+    if (updates.estado !== undefined) {
+      if (updates.estado && updates.estado !== 'todos') params.set('estado', updates.estado)
+      else params.delete('estado')
+    }
+
+    if (updates.desde !== undefined) {
+      if (updates.desde) params.set('desde', updates.desde)
+      else params.delete('desde')
+    }
+
+    if (updates.hasta !== undefined) {
+      if (updates.hasta) params.set('hasta', updates.hasta)
+      else params.delete('hasta')
+    }
+
+    if (updates.page !== undefined) {
+      // Always set the page parameter explicitly so clearing filters
+      // reliably navigates to page 1 instead of falling back to the
+      // component's initial prop value.
+      params.set('page', String(updates.page))
+    }
+
+    router.replace(`${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`)
+  }
+
+  const handlePageChange = (page: number) => {
+    updateUrlParams({ page })
+  }
+
+  const handleSearchQueryChange = (value: string) => {
+    setSearchQuery(value)
+    updateUrlParams({ search: value, page: 1 })
+  }
+
+  const handleFiltroEstadoChange = (value: string) => {
+    setFiltroEstado(value)
+    updateUrlParams({ estado: value, page: 1 })
+  }
+
+  const handleFechaDesdeChange = (value: string) => {
+    setFechaDesde(value)
+    updateUrlParams({ desde: value, page: 1 })
+  }
+
+  const handleFechaHastaChange = (value: string) => {
+    setFechaHasta(value)
+    updateUrlParams({ hasta: value, page: 1 })
+  }
+
+  useEffect(() => {
+    setSearchQuery(urlSearchQuery)
+    setFiltroEstado(urlFiltroEstado)
+    setFechaDesde(urlFechaDesde)
+    setFechaHasta(urlFechaHasta)
+  }, [urlSearchQuery, urlFiltroEstado, urlFechaDesde, urlFechaHasta])
+
   const [selectedServicio, setSelectedServicio] = useState<Servicio | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [estadoError, setEstadoError] = useState<string | null>(null)
@@ -54,6 +156,7 @@ export default function ServiciosTable() {
     { value: 'En revisión', label: 'En revisión' },
     { value: 'En reparacion', label: 'En reparación' },
     { value: 'Listo', label: 'Listo' },
+    { value: 'Garantía', label: 'Garantía' },
     { value: 'Entregado', label: 'Entregado' },
     { value: 'Anulado', label: 'Anulado' },
   ]
@@ -185,11 +288,6 @@ export default function ServiciosTable() {
     })
   }, [allServicios, searchQuery, filtroEstado, fechaDesde, fechaHasta])
 
-  // Reset página cuando cambian filtros
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [searchQuery, filtroEstado, fechaDesde, fechaHasta])
-
   // ---------------------- PAGINACIÓN ----------------------
   const paginatedServicios = useMemo(() => {
     const from = (currentPage - 1) * itemsPerPage
@@ -223,6 +321,8 @@ export default function ServiciosTable() {
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
       case 'Listo':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+      case 'Garantía':
+        return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300'
       case 'Entregado':
         return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
       case 'Anulado':
@@ -248,7 +348,17 @@ export default function ServiciosTable() {
       console.error('ID de servicio no válido:', id)
       return
     }
-    router.push(`/servicios/${id}`)
+
+    const params = new URLSearchParams()
+    if (searchQuery.trim()) params.set('search', searchQuery.trim())
+    if (filtroEstado && filtroEstado !== 'todos') params.set('estado', filtroEstado)
+    if (fechaDesde) params.set('desde', fechaDesde)
+    if (fechaHasta) params.set('hasta', fechaHasta)
+    if (currentPage > 1) params.set('page', String(currentPage))
+    params.set('tab', 'servicios')
+
+    const query = params.toString()
+    router.push(`/servicios/${id}${query ? `?${query}` : ''}`)
   }
 
   const setDateFilter = (filterType: 'day' | 'week' | 'month') => {
@@ -270,8 +380,11 @@ export default function ServiciosTable() {
       toDate = new Date(today.getFullYear(), today.getMonth() + 1, 0)
     }
 
-    setFechaDesde(fromDate.toISOString().split('T')[0])
-    setFechaHasta(toDate.toISOString().split('T')[0])
+    const newDesde = fromDate.toISOString().split('T')[0]
+    const newHasta = toDate.toISOString().split('T')[0]
+    setFechaDesde(newDesde)
+    setFechaHasta(newHasta)
+    updateUrlParams({ desde: newDesde, hasta: newHasta, page: 1 })
   }
 
   const handleClearFilters = () => {
@@ -279,6 +392,7 @@ export default function ServiciosTable() {
     setFiltroEstado('todos')
     setFechaDesde('')
     setFechaHasta('')
+    updateUrlParams({ search: '', estado: 'todos', desde: '', hasta: '', page: 1 })
   }
 
   const handleEstadoClick = (e: React.MouseEvent, servicio: Servicio) => {
@@ -288,7 +402,7 @@ export default function ServiciosTable() {
     setEstadoError(null)
   }
 
-  const handleUpdateEstado = async (nuevoEstado: string) => {
+  const handleUpdateEstado = async (nuevoEstado: string, costoFinal?: number) => {
     if (!selectedServicio) return
 
     try {
@@ -297,9 +411,12 @@ export default function ServiciosTable() {
 
       const updateData: any = { estado: nuevoEstado }
 
-      // Si el estado es "Entregado", actualizar la fecha de entrega
+      // Si el estado es "Entregado", actualizar fecha y costo final
       if (nuevoEstado === 'Entregado') {
         updateData.fecha_entrega = new Date().toISOString()
+        if (costoFinal !== undefined) {
+          updateData.costo_final = costoFinal
+        }
       }
 
       const { error: updateError } = await supabase
@@ -313,7 +430,12 @@ export default function ServiciosTable() {
       setAllServicios((prev) =>
         prev.map((s) =>
           s.id_reparacion === selectedServicio.id_reparacion
-            ? { ...s, estado: nuevoEstado as Servicio['estado'], fecha_entrega: updateData.fecha_entrega ?? s.fecha_entrega }
+            ? { 
+                ...s, 
+                estado: nuevoEstado as Servicio['estado'],
+                fecha_entrega: nuevoEstado === 'Entregado' ? updateData.fecha_entrega : s.fecha_entrega,
+                costo_final: costoFinal !== undefined ? costoFinal : s.costo_final
+              }
             : s
         )
       )
@@ -354,13 +476,13 @@ export default function ServiciosTable() {
       {/* Filtros */}
       <FiltrosServicios
         searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
+        setSearchQuery={handleSearchQueryChange}
         filtroEstado={filtroEstado}
-        setFiltroEstado={setFiltroEstado}
+        setFiltroEstado={handleFiltroEstadoChange}
         fechaDesde={fechaDesde}
-        setFechaDesde={setFechaDesde}
+        setFechaDesde={handleFechaDesdeChange}
         fechaHasta={fechaHasta}
-        setFechaHasta={setFechaHasta}
+        setFechaHasta={handleFechaHastaChange}
         setDateFilter={setDateFilter}
         estados={estados}
         onClearFilters={handleClearFilters}
@@ -510,8 +632,9 @@ export default function ServiciosTable() {
       {totalPages > 1 && (
         <div className='flex justify-end items-center gap-2 mt-4'>
           <button
+            type='button'
             disabled={currentPage === 1}
-            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+            onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
             className='p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50'
           >
             <ChevronLeft />
@@ -520,8 +643,9 @@ export default function ServiciosTable() {
             {currentPage} / {totalPages}
           </span>
           <button
+            type='button'
             disabled={currentPage === totalPages}
-            onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+            onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
             className='p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50'
           >
             <ChevronRight />
@@ -542,6 +666,7 @@ export default function ServiciosTable() {
         currentEstado={selectedServicio?.estado || null}
         numeroServicio={selectedServicio?.numero_servicio || null}
         error={estadoError}
+        costoEstimado={selectedServicio?.costo_estimado}
       />
     </div>
   )
