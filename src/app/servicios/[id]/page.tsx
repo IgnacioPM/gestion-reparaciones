@@ -554,23 +554,31 @@ export default function ServicioDetallePageWrapper({
             )}
           </div>
 
-          <section className='relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 px-5 py-4 text-white shadow-lg shadow-blue-900/10 dark:border-blue-900/70 sm:px-6'>
-            <div className='absolute -right-16 -top-20 h-48 w-48 rounded-full bg-white/10 blur-3xl' />
-            <div className='relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-              <div>
-                <p className='text-[11px] font-bold uppercase tracking-[0.16em] text-blue-100'>
-                  Servicio {servicio.numero_servicio ?? 'sin número'}
-                </p>
-                <h1 className='mt-1 text-xl font-bold tracking-tight sm:text-2xl'>
-                  {servicio.equipo?.tipos_dispositivo?.nombre ?? 'Dispositivo'}
-                </h1>
-                <p className='mt-1 text-xs text-blue-100 sm:text-sm'>
-                  {servicio.equipo?.marcas?.nombre ?? 'Marca no registrada'} ·{' '}
-                  {servicio.equipo?.modelo ?? 'Modelo no registrado'}
-                </p>
+          <section className='relative overflow-hidden rounded-2xl border border-blue-200/70 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 px-4 py-3 text-white shadow-lg shadow-blue-900/15 dark:border-blue-900/70 sm:px-5'>
+            <div className='absolute -right-12 -top-20 h-36 w-36 rounded-full bg-cyan-300/20 blur-2xl' />
+            <div className='absolute bottom-0 right-1/4 h-16 w-40 rounded-full bg-indigo-300/10 blur-2xl' />
+            <div className='relative flex items-center justify-between gap-3'>
+              <div className='flex min-w-0 items-center gap-3'>
+                <span className='hidden shrink-0 rounded-xl border border-white/15 bg-white/10 p-2.5 shadow-inner backdrop-blur-sm sm:inline-flex'>
+                  <Wrench className='h-5 w-5 text-blue-100' />
+                </span>
+                <div className='min-w-0'>
+                  <div className='flex min-w-0 items-center gap-2'>
+                    <span className='shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-100'>
+                      #{servicio.numero_servicio ?? 'sin número'}
+                    </span>
+                    <h1 className='truncate text-lg font-bold tracking-tight sm:text-xl'>
+                      {servicio.equipo?.tipos_dispositivo?.nombre ?? 'Dispositivo'}
+                    </h1>
+                  </div>
+                  <p className='mt-1 truncate text-xs text-blue-100/90'>
+                    {servicio.equipo?.marcas?.nombre ?? 'Marca no registrada'} ·{' '}
+                    {servicio.equipo?.modelo ?? 'Modelo no registrado'}
+                  </p>
+                </div>
               </div>
               <span
-                className={`w-fit rounded-full px-4 py-2 text-sm font-bold ring-1 ring-inset ${getBadgeColor(
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold shadow-sm ring-1 ring-inset ${getBadgeColor(
                   servicio.estado ?? 'Recibido'
                 )}`}
               >
