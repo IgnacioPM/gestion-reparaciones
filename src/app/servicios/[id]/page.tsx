@@ -2,40 +2,51 @@
 import { ClienteEditModal } from '@/components/reparaciones/ClienteEditModal'
 import { ServicioEditModal } from '@/components/reparaciones/ServicioEditModal'
 import { FormattedAmount } from '@/components/ui/FormattedAmount'
-import { InfoBlock } from '@/components/ui/InfoBlock'
-import { InfoRow } from '@/components/ui/InfoRow'
 import Navbar from '@/components/ui/Navbar'
-import SectionTitle from '@/components/ui/SectionTitle'
 import { openWhatsApp } from '@/lib/openWhatsApp'
 import { supabase } from '@/lib/supabaseClient'
 import { useAuthStore } from '@/stores/auth'
+// @ts-ignore — Next.js handles this CSS side-effect import.
 import '@/styles/print.css'
 import { MensajeWhatsapp } from '@/types/mensaje_whatsapp'
 import { Cliente, ServicioConNombres } from '@/types/servicio'
-import { ArrowLeft, Edit, MessageCircle } from 'lucide-react'
+import {
+  ArrowLeft,
+  CalendarDays,
+  CircleDollarSign,
+  Edit,
+  FileText,
+  Mail,
+  MessageCircle,
+  Phone,
+  Printer,
+  Smartphone,
+  UserRound,
+  Wrench,
+} from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 function getBadgeColor(estado: string | null) {
   switch (estado) {
     case 'Recibido':
-      return 'bg-yellow-100 text-yellow-800'
+      return 'bg-amber-100 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800'
     case 'En revisión':
-      return 'bg-orange-100 text-orange-800'
+      return 'bg-orange-100 text-orange-800 ring-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800'
     case 'En reparacion':
-      return 'bg-blue-100 text-blue-800'
+      return 'bg-blue-100 text-blue-800 ring-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800'
     case 'Listo':
-      return 'bg-green-100 text-green-800'
+      return 'bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800'
     case 'Garantía':
-      return 'bg-purple-100 text-purple-800'
+      return 'bg-violet-100 text-violet-800 ring-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800'
     case 'Entregado':
-      return 'bg-gray-100 text-gray-800'
+      return 'bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
     case 'Anulado':
-      return 'bg-red-100 text-red-800'
+      return 'bg-red-100 text-red-800 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-800'
     default:
-      return 'bg-gray-100 text-gray-800'
+      return 'bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
   }
 }
 
@@ -81,6 +92,107 @@ function parseLocalDatetime(fechaLocal: string) {
   const [year, month, day] = datePart.split('-').map(Number)
   const [hour, minute] = timePart.split(':').map(Number)
   return new Date(year, month - 1, day, hour, minute)
+}
+
+function DetailRow({
+  label,
+  value,
+  icon,
+}: {
+  label: string
+  value?: string | null
+  icon?: ReactNode
+}) {
+  return (
+    <div className='flex items-start gap-3 rounded-xl bg-slate-50 px-4 py-3 dark:bg-slate-800/70'>
+      {icon && <span className='mt-0.5 text-slate-400 dark:text-slate-500'>{icon}</span>}
+      <div className='min-w-0'>
+        <p className='text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400'>
+          {label}
+        </p>
+        <p className='mt-1 break-words font-semibold text-slate-900 dark:text-slate-100'>
+          {value || 'No registrado'}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function DetailTile({
+  label,
+  value,
+  icon,
+}: {
+  label: string
+  value?: string | null
+  icon?: ReactNode
+}) {
+  return (
+    <div className='rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60'>
+      <div className='flex items-center gap-2 text-slate-500 dark:text-slate-400'>
+        {icon}
+        <p className='text-xs font-semibold uppercase tracking-wide'>{label}</p>
+      </div>
+      <p className='mt-2 break-words font-semibold text-slate-900 dark:text-slate-100'>
+        {value || 'No registrado'}
+      </p>
+    </div>
+  )
+}
+
+function TextDetail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className='rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60'>
+      <p className='text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400'>
+        {label}
+      </p>
+      <p className='mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200'>
+        {value}
+      </p>
+    </div>
+  )
+}
+
+function CostTile({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className='rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60'>
+      <p className='text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400'>
+        {label}
+      </p>
+      <div className='mt-2 text-xl font-bold text-slate-900 dark:text-white'>{value}</div>
+    </div>
+  )
+}
+
+function ActionButton({
+  children,
+  onClick,
+  tone,
+}: {
+  children: ReactNode
+  onClick: () => void
+  tone: 'amber' | 'orange' | 'emerald' | 'slate'
+}) {
+  const toneClasses = {
+    amber:
+      'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300',
+    orange:
+      'border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-300',
+    emerald:
+      'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300',
+    slate:
+      'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  }
+
+  return (
+    <button
+      type='button'
+      onClick={onClick}
+      className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${toneClasses[tone]}`}
+    >
+      {children}
+    </button>
+  )
 }
 
 export default function ServicioDetallePageWrapper({
@@ -247,10 +359,12 @@ export default function ServicioDetallePageWrapper({
       if (error) {
         console.error('Error updating service:', error)
         const errorMsg = error.message || 'Error desconocido'
-        
+
         // Si el error es sobre el estado 'Garantía', informar al usuario
         if (errorMsg.includes('estado') || errorMsg.includes('Garantía')) {
-          alert('El estado "Garantía" necesita ser agregado a la base de datos. Contacta al administrador.')
+          alert(
+            'El estado "Garantía" necesita ser agregado a la base de datos. Contacta al administrador.'
+          )
         } else {
           alert(`Error al actualizar el servicio: ${errorMsg}`)
         }
@@ -258,9 +372,10 @@ export default function ServicioDetallePageWrapper({
         router.refresh()
         setIsModalOpen(false)
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('Exception updating service:', e)
-      alert(`Error al actualizar el servicio: ${e.message || 'Error desconocido'}`)
+      const message = e instanceof Error ? e.message : 'Error desconocido'
+      alert(`Error al actualizar el servicio: ${message}`)
     }
   }
 
@@ -403,9 +518,9 @@ export default function ServicioDetallePageWrapper({
     )
 
   return (
-    <div className='min-h-screen bg-gray-100 dark:bg-gray-900'>
+    <div className='min-h-screen bg-slate-100 dark:bg-slate-950'>
       <Navbar />
-      <main className='container mx-auto px-4 py-8'>
+      <main className='container mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8'>
         {profile?.empresa?.logo_url && (
           <Image
             src={profile.empresa.logo_url}
@@ -416,106 +531,218 @@ export default function ServicioDetallePageWrapper({
           />
         )}
 
-        {/* Encabezado */}
-        <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4'>
-          <div className='flex w-full'>
+        <div className='mx-auto max-w-6xl space-y-5'>
+          <div className='flex items-center justify-between gap-4'>
             <button
               type='button'
               onClick={handleGoBack}
-              className='flex items-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+              className='inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white'
             >
-              <ArrowLeft className='h-5 w-5 mr-2' />
-              <span>Ir al inicio</span>
+              <ArrowLeft className='h-4 w-4' />
+              Volver
             </button>
 
             {(servicio.estado !== 'Entregado' || profile?.rol === 'Admin') && (
               <button
-                className='flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md transition-colors ml-auto'
+                type='button'
+                className='inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700'
                 onClick={() => setIsModalOpen(true)}
               >
-                <Edit className='h-5 w-5' />
-                <span>Editar</span>
+                <Edit className='h-4 w-4' />
+                Editar servicio
               </button>
             )}
           </div>
-        </div>
 
-        {/* Detalles */}
-        <div className='bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden'>
-          <div className='p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center'>
-            <div>
-              <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>
-                {servicio.equipo?.tipos_dispositivo?.nombre ?? 'Dispositivo'}
-              </h1>
+          <section className='relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 px-5 py-4 text-white shadow-lg shadow-blue-900/10 dark:border-blue-900/70 sm:px-6'>
+            <div className='absolute -right-16 -top-20 h-48 w-48 rounded-full bg-white/10 blur-3xl' />
+            <div className='relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+              <div>
+                <p className='text-[11px] font-bold uppercase tracking-[0.16em] text-blue-100'>
+                  Servicio {servicio.numero_servicio ?? 'sin número'}
+                </p>
+                <h1 className='mt-1 text-xl font-bold tracking-tight sm:text-2xl'>
+                  {servicio.equipo?.tipos_dispositivo?.nombre ?? 'Dispositivo'}
+                </h1>
+                <p className='mt-1 text-xs text-blue-100 sm:text-sm'>
+                  {servicio.equipo?.marcas?.nombre ?? 'Marca no registrada'} ·{' '}
+                  {servicio.equipo?.modelo ?? 'Modelo no registrado'}
+                </p>
+              </div>
+              <span
+                className={`w-fit rounded-full px-4 py-2 text-sm font-bold ring-1 ring-inset ${getBadgeColor(
+                  servicio.estado ?? 'Recibido'
+                )}`}
+              >
+                {servicio.estado ?? 'Recibido'}
+              </span>
             </div>
-            <span
-              className={`px-3 py-1 rounded text-sm font-medium border ${getBadgeColor(
-                servicio.estado ?? 'Recibido'
-              )} border-opacity-40 shadow-sm select-none`}
-            >
-              {servicio.estado ?? 'Recibido'}
-            </span>
-          </div>
+          </section>
 
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-6 p-6'>
-            <div className='space-y-6'>
-              <InfoBlock
-                title={
-                  <div className='flex items-center justify-between mb-2'>
-                    <SectionTitle>Cliente</SectionTitle>
+          <section className='rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+              <h2 className='text-sm font-bold text-slate-900 dark:text-white'>Acciones rápidas</h2>
+              <div className='flex flex-wrap gap-2'>
+                {servicio.estado === 'Recibido' && servicio.equipo?.cliente?.telefono && (
+                  <ActionButton onClick={() => handleNotify('recibido')} tone='amber'>
+                    <MessageCircle className='h-4 w-4' />
+                    Equipo recibido
+                  </ActionButton>
+                )}
+                {servicio.estado === 'En revisión' && servicio.equipo?.cliente?.telefono && (
+                  <ActionButton onClick={() => handleNotify('revision')} tone='orange'>
+                    <MessageCircle className='h-4 w-4' />
+                    Costo estimado
+                  </ActionButton>
+                )}
+                {servicio.estado === 'Listo' && servicio.equipo?.cliente?.telefono && (
+                  <ActionButton onClick={() => handleNotify('listo')} tone='emerald'>
+                    <MessageCircle className='h-4 w-4' />
+                    Equipo listo
+                  </ActionButton>
+                )}
+                {servicio.estado === 'Entregado' && servicio.equipo?.cliente?.telefono && (
+                  <ActionButton onClick={() => handleNotify('entregado')} tone='slate'>
+                    <MessageCircle className='h-4 w-4' />
+                    Confirmar entrega
+                  </ActionButton>
+                )}
+                <Link
+                  href={`/servicios/${id}/imprimir?tipo=factura`}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300'
+                >
+                  <FileText className='h-4 w-4' />
+                  Factura
+                </Link>
+                <Link
+                  href={`/servicios/${id}/imprimir?tipo=etiqueta`}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-200 dark:hover:border-blue-800 dark:hover:bg-blue-950/40 dark:hover:text-blue-300'
+                >
+                  <Printer className='h-4 w-4' />
+                  Etiqueta
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          <div className='grid gap-5 lg:grid-cols-[0.9fr_1.1fr]'>
+            <div className='space-y-5'>
+              <article className='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
+                <div className='mb-5 flex items-center justify-between'>
+                  <div className='flex items-center gap-3'>
+                    <span className='rounded-xl bg-blue-50 p-2.5 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'>
+                      <UserRound className='h-5 w-5' />
+                    </span>
+                    <div>
+                      <h2 className='font-bold text-slate-900 dark:text-white'>Cliente</h2>
+                      <p className='text-xs text-slate-500 dark:text-slate-400'>
+                        Datos de contacto
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() => setIsClienteModalOpen(true)}
+                    className='inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50'
+                  >
+                    <Edit className='h-4 w-4' />
+                    Editar
+                  </button>
+                </div>
+                <div className='space-y-3'>
+                  <DetailRow label='Nombre' value={servicio.equipo?.cliente?.nombre} />
+                  <DetailRow
+                    label='Teléfono'
+                    value={servicio.equipo?.cliente?.telefono}
+                    icon={<Phone className='h-4 w-4' />}
+                  />
+                  <DetailRow
+                    label='Correo'
+                    value={servicio.equipo?.cliente?.correo}
+                    icon={<Mail className='h-4 w-4' />}
+                  />
+                </div>
+              </article>
+
+              <article className='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
+                <div className='mb-5 flex items-center gap-3'>
+                  <span className='rounded-xl bg-violet-50 p-2.5 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300'>
+                    <Smartphone className='h-5 w-5' />
+                  </span>
+                  <div>
+                    <h2 className='font-bold text-slate-900 dark:text-white'>Equipo recibido</h2>
+                    <p className='text-xs text-slate-500 dark:text-slate-400'>
+                      Información del dispositivo
+                    </p>
+                  </div>
+                </div>
+                <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'>
+                  <DetailTile label='Tipo' value={servicio.equipo?.tipos_dispositivo?.nombre} />
+                  <DetailTile label='Marca' value={servicio.equipo?.marcas?.nombre} />
+                  <DetailTile label='Modelo' value={servicio.equipo?.modelo} />
+                  <DetailTile label='Serie' value={servicio.equipo?.serie} />
+                </div>
+              </article>
+            </div>
+
+            <div className='space-y-5'>
+              <article className='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
+                <div className='mb-5 flex items-center gap-3'>
+                  <span className='rounded-xl bg-emerald-50 p-2.5 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300'>
+                    <Wrench className='h-5 w-5' />
+                  </span>
+                  <div>
+                    <h2 className='font-bold text-slate-900 dark:text-white'>
+                      Detalle del servicio
+                    </h2>
+                    <p className='text-xs text-slate-500 dark:text-slate-400'>
+                      Fechas y diagnóstico
+                    </p>
+                  </div>
+                </div>
+
+                <div className='grid gap-3 sm:grid-cols-2'>
+                  <DetailTile
+                    label='Fecha de ingreso'
+                    value={formatFechaSimple(getFechaIngresoMostrada(servicio))}
+                    icon={<CalendarDays className='h-4 w-4' />}
+                  />
+                  <DetailTile
+                    label='Fecha de entrega'
+                    value={
+                      servicio.fecha_entrega
+                        ? formatFechaSimple(servicio.fecha_entrega)
+                        : 'No establecida'
+                    }
+                    icon={<CalendarDays className='h-4 w-4' />}
+                  />
+                </div>
+
+                {profile?.rol === 'Admin' && (
+                  <div className='mt-4'>
                     <button
                       type='button'
-                      onClick={() => setIsClienteModalOpen(true)}
-                      className='flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300'
+                      onClick={openFechaEntregaEditor}
+                      className='text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400'
                     >
-                      <Edit className='h-4 w-4' />
-                      <span>Editar cliente</span>
+                      {servicio.fecha_entrega
+                        ? 'Cambiar fecha de entrega'
+                        : 'Agregar fecha de entrega'}
                     </button>
-                  </div>
-                }
-              >
-                <InfoRow label='Nombre' value={servicio.equipo?.cliente?.nombre} />
-                <InfoRow label='Teléfono' value={servicio.equipo?.cliente?.telefono} />
-                <InfoRow label='Correo' value={servicio.equipo?.cliente?.correo} />
-              </InfoBlock>
-              <InfoBlock title={<SectionTitle>Equipo</SectionTitle>}>
-                <InfoRow label='Tipo' value={servicio.equipo?.tipos_dispositivo?.nombre} />
-                <InfoRow label='Marca' value={servicio.equipo?.marcas?.nombre} />
-                <InfoRow label='Modelo' value={servicio.equipo?.modelo} />
-                <InfoRow label='Serie' value={servicio.equipo?.serie} />
-              </InfoBlock>
-            </div>
-
-            <div className='space-y-6'>
-              <InfoBlock title={<SectionTitle>Servicio</SectionTitle>}>
-                <InfoRow label='Nro. Servicio' value={servicio.numero_servicio} />
-                <InfoRow
-                  label='Fecha ingreso'
-                  value={formatFechaSimple(getFechaIngresoMostrada(servicio))}
-                />
-                <InfoRow
-                  label='Fecha entrega'
-                  value={servicio.fecha_entrega ? formatFechaSimple(servicio.fecha_entrega) : 'No establecida'}
-                />
-                {profile?.rol === 'Admin' && (
-                  <>
-                    <div className='mt-2'>
-                      <button
-                        type='button'
-                        onClick={openFechaEntregaEditor}
-                        className='text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300'
-                      >
-                        {servicio.fecha_entrega ? 'Cambiar fecha de entrega' : 'Agregar fecha de entrega'}
-                      </button>
-                    </div>
                     {isFechaEntregaEditorOpen && (
-                      <div className='mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/40'>
+                      <div className='mt-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/40'>
                         <div className='flex items-center justify-between gap-2'>
-                          <span className='font-semibold text-gray-800 dark:text-gray-100'>Nueva fecha de entrega</span>
+                          <span className='font-semibold text-slate-800 dark:text-slate-100'>
+                            Nueva fecha de entrega
+                          </span>
                           <button
                             type='button'
                             onClick={() => setIsFechaEntregaEditorOpen(false)}
-                            className='text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                            className='text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400'
                           >
                             Cancelar
                           </button>
@@ -524,112 +751,67 @@ export default function ServicioDetallePageWrapper({
                           type='datetime-local'
                           value={fechaEntregaDraft}
                           onChange={(e) => setFechaEntregaDraft(e.target.value)}
-                          className='mt-3 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100'
+                          className='mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
                         />
-                        <div className='mt-3 flex gap-2'>
-                          <button
-                            type='button'
-                            onClick={handleSaveFechaEntrega}
-                            className='bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md transition-colors'
-                          >
-                            Guardar fecha de entrega
-                          </button>
-                          <button
-                            type='button'
-                            onClick={() => setIsFechaEntregaEditorOpen(false)}
-                            className='bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-4 rounded-md transition-colors dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600'
-                          >
-                            Cerrar
-                          </button>
-                        </div>
+                        <button
+                          type='button'
+                          onClick={handleSaveFechaEntrega}
+                          className='mt-3 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700'
+                        >
+                          Guardar fecha
+                        </button>
                       </div>
                     )}
-                  </>
+                  </div>
                 )}
-                {servicio.descripcion_falla && (
-                  <InfoRow label='Falla' value={servicio.descripcion_falla} />
-                )}
-                {servicio.observaciones && (
-                  <InfoRow label='Observación' value={servicio.observaciones} />
-                )}
-                {servicio.nota_trabajo && (
-                  <InfoRow label='Notas de trabajo' value={servicio.nota_trabajo} />
-                )}
-                {servicio.costo_estimado !== null && (
-                  <InfoRow
+
+                <div className='mt-5 space-y-3'>
+                  {servicio.descripcion_falla && (
+                    <TextDetail label='Falla reportada' value={servicio.descripcion_falla} />
+                  )}
+                  {servicio.observaciones && (
+                    <TextDetail label='Observaciones' value={servicio.observaciones} />
+                  )}
+                  {servicio.nota_trabajo && (
+                    <TextDetail label='Notas de trabajo' value={servicio.nota_trabajo} />
+                  )}
+                </div>
+              </article>
+
+              <article className='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
+                <div className='mb-5 flex items-center gap-3'>
+                  <span className='rounded-xl bg-amber-50 p-2.5 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300'>
+                    <CircleDollarSign className='h-5 w-5' />
+                  </span>
+                  <div>
+                    <h2 className='font-bold text-slate-900 dark:text-white'>Costos</h2>
+                    <p className='text-xs text-slate-500 dark:text-slate-400'>Resumen económico</p>
+                  </div>
+                </div>
+                <div className='grid gap-3 sm:grid-cols-2'>
+                  <CostTile
                     label='Costo estimado'
-                    value={<FormattedAmount amount={Number(servicio.costo_estimado)} />}
+                    value={
+                      servicio.costo_estimado !== null ? (
+                        <FormattedAmount amount={Number(servicio.costo_estimado)} />
+                      ) : (
+                        'No definido'
+                      )
+                    }
                   />
-                )}
-                {servicio.costo_final !== null && (
-                  <InfoRow
+                  <CostTile
                     label='Costo final'
-                    value={<FormattedAmount amount={Number(servicio.costo_final)} />}
+                    value={
+                      servicio.costo_final !== null ? (
+                        <FormattedAmount amount={Number(servicio.costo_final)} />
+                      ) : (
+                        'Pendiente'
+                      )
+                    }
                   />
-                )}
-              </InfoBlock>
+                </div>
+              </article>
             </div>
-          </div>
-
-          {/* Botones */}
-          <div className='flex justify-end mr-4 mb-4 gap-2'>
-            {servicio.estado === 'Recibido' && servicio.equipo?.cliente?.telefono && (
-              <button
-                onClick={() => handleNotify('recibido')}
-                className='bg-yellow-500 hover:bg-yellow-600 text-white py-2 px-4 rounded-md transition-colors flex items-center gap-2'
-              >
-                <MessageCircle className='h-5 w-5' />
-                <span>Notificar equipo recibido</span>
-              </button>
-            )}
-
-            {servicio.estado === 'En revisión' && servicio.equipo?.cliente?.telefono && (
-              <button
-                onClick={() => handleNotify('revision')}
-                className='bg-orange-500 hover:bg-orange-600 text-white py-2 px-4 rounded-md transition-colors flex items-center gap-2'
-              >
-                <MessageCircle className='h-5 w-5' />
-                <span>Notificar costo estimado</span>
-              </button>
-            )}
-
-            {servicio.estado === 'Listo' && servicio.equipo?.cliente?.telefono && (
-              <button
-                onClick={() => handleNotify('listo')}
-                className='bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-md transition-colors flex items-center gap-2'
-              >
-                <MessageCircle className='h-5 w-5' />
-                <span>Notificar equipo listo</span>
-              </button>
-            )}
-
-            {servicio.estado === 'Entregado' && servicio.equipo?.cliente?.telefono && (
-              <button
-                onClick={() => handleNotify('entregado')}
-                className='bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-md transition-colors flex items-center gap-2'
-              >
-                <MessageCircle className='h-5 w-5' />
-                <span>Confirmar entrega</span>
-              </button>
-            )}
-            <Link
-              href={`/servicios/${id}/imprimir?tipo=factura`}
-              target='_blank'
-              rel='noopener noreferrer'
-            >
-              <button className='bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-md transition-colors'>
-                Imprimir factura
-              </button>
-            </Link>
-            <Link
-              href={`/servicios/${id}/imprimir?tipo=etiqueta`}
-              target='_blank'
-              rel='noopener noreferrer'
-            >
-              <button className='bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md transition-colors'>
-                Imprimir etiqueta
-              </button>
-            </Link>
           </div>
         </div>
       </main>
